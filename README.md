@@ -85,6 +85,23 @@ powershell -ExecutionPolicy Bypass -File .\scripts\package-portable.ps1
 
 脚本默认输出 `portable\yt-dlp-gui.exe` 与 `portable\bin\`，也可以通过 `-Output D:\somewhere\yt-gui` 指定目录。
 
+## GitHub Actions 便携包
+
+`.github/workflows/build-windows-portable.yml` 会在推送到 `main`、推送 `v*` 标签或手动运行时执行 Windows x64 构建。工作流会安装 Node.js/Rust、运行 `npm ci`，构建 Tauri release，并从 GitHub Releases 下载 Stable yt-dlp、ffmpeg、ffprobe 和 deno，最终生成：
+
+```text
+yt-dlp-gui-portable-win-x64.zip
+├─ yt-dlp-gui.exe
+├─ README.md
+└─ bin/
+   ├─ yt-dlp.exe
+   ├─ ffmpeg.exe
+   ├─ ffprobe.exe
+   └─ deno.exe
+```
+
+每次运行都会上传名为 `yt-dlp-gui-portable-win-x64` 的 Actions artifact。推送 `v1.0.0` 这样的标签时，工作流会同时把 ZIP 附加到对应的 GitHub Release。便携目录中的 `config.json` 会在首次启动时自动创建。
+
 安装器和绿色版文件位于 `src-tauri/target/release/bundle/`。便携版只需复制生成的可执行文件，并补齐上面的 `bin/` 文件；也可以直接把仓库根目录的 `bin/` 与 `config.json` 放在可执行文件旁边。
 
 ## 已实现的参数映射
