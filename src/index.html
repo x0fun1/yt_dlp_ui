@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f9fc" />
+    <title>yt-dlp GUI</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">↓</div>
+          <div>
+            <h1>yt-dlp GUI</h1>
+            <p>轻量、可靠的媒体下载器</p>
+          </div>
+        </div>
+        <div class="environment" aria-label="运行环境状态">
+          <span id="version-status" class="status-chip pending">yt-dlp 检测中</span>
+          <span id="ffmpeg-status" class="status-chip pending">ffmpeg 检测中</span>
+          <span id="deno-status" class="status-chip pending">deno 检测中</span>
+          <select id="update-channel" class="compact-select" aria-label="更新通道">
+            <option value="stable">Stable</option>
+            <option value="nightly">Nightly</option>
+          </select>
+          <button id="update-button" class="button button-quiet" type="button">检查并更新</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="card input-card">
+          <div class="section-heading">
+            <div>
+              <h2>下载链接</h2>
+              <p>每行一个链接，任务会按顺序执行</p>
+            </div>
+            <span id="queue-count" class="muted">0 个待处理</span>
+          </div>
+          <textarea id="url-input" class="url-input" rows="5" spellcheck="false" placeholder="https://www.youtube.com/watch?v=...\nhttps://..."></textarea>
+          <div class="input-actions">
+            <button id="start-download-button" class="button button-primary" type="button">开始下载</button>
+            <button id="paste-start-button" class="button button-secondary" type="button">粘贴并开始下载</button>
+            <button id="clear-button" class="button button-secondary" type="button">清空</button>
+            <label class="check-line inline-check">
+              <input id="allow-playlist" type="checkbox" />
+              <span>允许下载整个播放列表</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card format-card">
+          <div class="section-heading">
+            <div>
+              <h2>输出格式</h2>
+              <p>选择兼容性或原生码率优先的下载策略</p>
+            </div>
+          </div>
+          <div class="segmented" role="tablist" aria-label="输出格式">
+            <button class="segment active" data-mode="mp4" type="button" role="tab">MP4 视频</button>
+            <button class="segment" data-mode="mp3" type="button" role="tab">MP3 音频</button>
+          </div>
+          <div id="mp4-options" class="format-options">
+            <label class="field">
+              <span>画质</span>
+              <select id="video-quality">
+                <option value="best">最高画质</option>
+                <option value="1080">1080p</option>
+                <option value="720">720p</option>
+                <option value="480">480p</option>
+              </select>
+            </label>
+            <label class="check-line">
+              <input id="compat-mode" type="checkbox" checked />
+              <span>优先兼容编码 <small>H.264 + AAC</small></span>
+            </label>
+            <label class="check-line">
+              <input id="subtitles" type="checkbox" />
+              <span>下载字幕 <small>中文 / 英文，转换为 SRT</small></span>
+            </label>
+          </div>
+          <div id="mp3-options" class="format-options hidden">
+            <label class="field">
+              <span>音质</span>
+              <select id="audio-quality">
+                <option value="0">最佳 (V0)</option>
+                <option value="320K">320 kbps</option>
+                <option value="192K">192 kbps</option>
+                <option value="128K">128 kbps</option>
+              </select>
+            </label>
+            <label class="check-line">
+              <input id="embed-metadata" type="checkbox" checked />
+              <span>嵌入封面与元数据</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="card destination-card">
+          <div class="section-heading compact-heading">
+            <div>
+              <h2>保存位置</h2>
+              <p id="output-dir-label">系统 Downloads 目录</p>
+            </div>
+            <div class="row-actions">
+              <button id="choose-output-button" class="button button-secondary" type="button">选择文件夹</button>
+              <button id="open-output-button" class="button button-quiet" type="button">打开文件夹</button>
+            </div>
+          </div>
+          <div class="path-row">
+            <input id="output-dir" type="text" spellcheck="false" placeholder="保存文件夹路径" />
+          </div>
+        </section>
+
+        <section class="card dependency-card">
+          <div class="section-heading compact-heading">
+            <div>
+              <h2>依赖管理</h2>
+              <p>从 GitHub Releases 下载并安装 Windows x64 工具</p>
+            </div>
+            <div class="row-actions dependency-actions">
+              <span id="dependency-progress-label" class="muted">检查中…</span>
+              <button id="download-all-dependencies" class="button button-primary" type="button">下载全部缺失依赖</button>
+              <button id="cancel-dependency-download" class="button button-danger" type="button" disabled>取消</button>
+            </div>
+          </div>
+          <div class="dependency-grid">
+            <div class="dependency-row">
+              <div><strong>yt-dlp.exe</strong><small>yt-dlp/yt-dlp · Nightly 使用官方 nightly-builds</small></div>
+              <span id="dependency-yt-dlp" class="dependency-state pending">检测中</span>
+              <button data-dependency-target="yt-dlp" class="button button-secondary dependency-download" type="button">下载 / 更新</button>
+            </div>
+            <div class="dependency-row">
+              <div><strong>ffmpeg.exe + ffprobe.exe</strong><small>BtbN/FFmpeg-Builds · GPL x64</small></div>
+              <span id="dependency-ffmpeg" class="dependency-state pending">检测中</span>
+              <button data-dependency-target="ffmpeg" class="button button-secondary dependency-download" type="button">下载 / 修复</button>
+            </div>
+            <div class="dependency-row">
+              <div><strong>deno.exe</strong><small>denoland/deno · Windows x64</small></div>
+              <span id="dependency-deno" class="dependency-state pending">检测中</span>
+              <button data-dependency-target="deno" class="button button-secondary dependency-download" type="button">下载 / 更新</button>
+            </div>
+          </div>
+          <p id="dependency-message" class="inline-result" role="status"></p>
+        </section>
+
+        <section class="card proxy-card">
+          <div class="section-heading compact-heading">
+            <div>
+              <h2>代理</h2>
+              <p>下载与更新使用同一套代理设置</p>
+            </div>
+            <button id="test-proxy-button" class="button button-quiet" type="button">测试连通性</button>
+          </div>
+          <div class="radio-row">
+            <label class="radio-line"><input type="radio" name="proxy-mode" value="direct" checked />直连</label>
+            <label class="radio-line"><input type="radio" name="proxy-mode" value="system" />跟随系统代理</label>
+            <label class="radio-line"><input type="radio" name="proxy-mode" value="custom" />自定义代理</label>
+          </div>
+          <div id="custom-proxy-fields" class="proxy-fields hidden">
+            <select id="proxy-scheme" aria-label="代理协议">
+              <option value="http">HTTP</option>
+              <option value="https">HTTPS</option>
+              <option value="socks5">SOCKS5</option>
+              <option value="socks5h">SOCKS5h（远程 DNS）</option>
+            </select>
+            <input id="proxy-host" type="text" placeholder="Host" autocomplete="off" />
+            <input id="proxy-port" type="text" inputmode="numeric" placeholder="Port" autocomplete="off" />
+            <input id="proxy-username" type="text" placeholder="用户名（可选）" autocomplete="off" />
+            <input id="proxy-password" type="password" placeholder="密码（可选）" autocomplete="off" />
+          </div>
+          <p id="proxy-result" class="inline-result" role="status"></p>
+        </section>
+
+        <section class="card advanced-card">
+          <details id="advanced-details">
+            <summary>高级选项 <span>Cookies、并发与额外参数</span></summary>
+            <div class="advanced-grid">
+              <div class="advanced-block">
+                <h3>Cookies</h3>
+                <label class="field">
+                  <span>从浏览器读取</span>
+                  <select id="browser-source">
+                    <option value="none">不使用</option>
+                    <option value="firefox">Firefox</option>
+                    <option value="edge">Edge</option>
+                    <option value="chrome">Chrome</option>
+                  </select>
+                </label>
+                <div class="file-row">
+                  <input id="cookies-file" type="text" spellcheck="false" placeholder="cookies.txt（可选）" />
+                  <button id="choose-cookies-button" class="button button-secondary" type="button">选择文件</button>
+                </div>
+                <p class="hint">选择 cookies.txt 后优先于浏览器配置。</p>
+              </div>
+              <div class="advanced-block">
+                <h3>下载参数</h3>
+                <label class="field">
+                  <span>并发分片</span>
+                  <select id="concurrent-fragments">
+                    <option value="1">1（稳定）</option>
+                    <option value="4">4</option>
+                    <option value="8">8</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>额外参数</span>
+                  <input id="extra-args" type="text" spellcheck="false" placeholder="例如：--limit-rate 2M" />
+                </label>
+                <p class="hint">参数按安全规则拆分，不经过命令行 Shell。</p>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="card queue-card">
+          <div class="section-heading compact-heading">
+            <div>
+              <h2>任务队列</h2>
+              <p id="active-task-label">准备就绪</p>
+            </div>
+            <button id="cancel-button" class="button button-danger" type="button" disabled>取消下载</button>
+          </div>
+          <div class="progress-track" aria-label="下载进度"><div id="progress-bar" class="progress-value"></div></div>
+          <div class="progress-meta"><span id="progress-percent">0%</span><span id="progress-speed">—</span><span id="progress-eta">—</span></div>
+          <ul id="queue-list" class="queue-list"><li class="empty-state">粘贴链接后，任务会显示在这里</li></ul>
+        </section>
+
+        <section class="card log-card">
+          <details id="log-details">
+            <summary>运行日志 <span id="log-count">0 行</span></summary>
+            <div id="log-output" class="log-output" role="log" aria-live="polite"></div>
+          </details>
+        </section>
+      </main>
+
+      <footer class="statusbar">
+        <span id="status-message">就绪</span>
+        <span class="statusbar-right">参数安全传入 · UTF‑8 输出 · 无黑色窗口</span>
+      </footer>
+    </div>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+src-tauri/target/
+config.json
+*.tmp
+
+# Local bundled runtimes and generated portable/package output.
+/yt-dlp.exe
+/_internal/
+/portable/
+/portable-smoke/
+/bin/*.exe
